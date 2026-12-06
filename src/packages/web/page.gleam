@@ -326,7 +326,7 @@ fn layout(content: Element(Nil)) -> String {
 
       html.link([
         attribute.rel("preload"),
-        attribute.href("/fonts/Lexend.woff2"),
+        attribute.href("https://gleam.run/fonts/Lexend.woff2"),
         attribute.type_("font/woff2"),
         attribute.crossorigin("true"),
         attribute.as_("font"),
