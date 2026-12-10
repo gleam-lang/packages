@@ -115,10 +115,11 @@ fn sync_packages(state: State) -> Result(Timestamp, Error) {
   // we can record it in the database to use as the limit for the next sync.
   let state = State(..state, newest: first_timestamp(all_packages, state))
 
+  let fresh_packages = take_fresh_packages(all_packages, state.limit)
+
   // Take all the releases that we have not seen before and are documented.
   let new_packages =
-    all_packages
-    |> take_fresh_packages(state.limit)
+    fresh_packages
     |> list.filter(has_documentation)
     |> list.map(with_only_fresh_releases(_, state.limit))
     |> list.map(fn(package) { package.name })
@@ -126,7 +127,7 @@ fn sync_packages(state: State) -> Result(Timestamp, Error) {
   // Insert the new releases into the database.
   use state <- try(list.try_fold(new_packages, state, sync_package))
 
-  case list.length(all_packages) == list.length(new_packages) {
+  case list.length(all_packages) == list.length(fresh_packages) {
     // If there were no packages or some packages where not new then we have
     // reached the end of the new releases and can stop.
     _ if all_packages == [] -> Ok(state.newest)
