@@ -63,19 +63,23 @@ fn api(request: Request, context: Context) -> Response {
   |> wisp.json_response(200)
 }
 
-fn api_packages(req: Request, ctx: Context) -> Response {
-  use <- wisp.require_method(req, http.Get)
-  let assert Ok(packages) = {
-    use packages <- result.try(storage.list_packages(ctx.db))
-    let packages = list.try_map(packages, storage.get_package(ctx.db, _))
-    use packages <- result.try(packages)
-    packages
-    |> list.sort(fn(a, b) {
-      timestamp.compare(b.inserted_in_hex_at, a.inserted_in_hex_at)
-    })
-    |> Ok
+fn api_packages(request: Request, context: Context) -> Response {
+  use <- wisp.require_method(request, http.Get)
+
+  let search_term = get_search_parameter(request)
+  let assert Ok(search_outcome) =
+    storage.search_packages(context.db, context.search_index, search_term)
+
+  let #(packages, hints) = case search_outcome {
+    _ if search_term == "" -> #([], ["query parameter missing: search"])
+    storage.DidYouMean(suggestion:) -> #([], ["did you mean: " <> suggestion])
+    storage.Packages(packages:) -> #(packages, [])
   }
-  json.object([#("data", json.array(packages, package_to_json(_, option.None)))])
+
+  json.object([
+    #("data", json.array(packages, package_to_json(_, option.None))),
+    #("hints", json.array(hints, json.string)),
+  ])
   |> json.to_string()
   |> wisp.json_response(200)
 }
