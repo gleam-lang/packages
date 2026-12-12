@@ -248,3 +248,12 @@ pub fn un_escape_test() {
   assert text_search.lookup(index, "un-escape") == Ok([Found("odysseus", 1)])
   assert text_search.lookup(index, "unescape") == Ok([Found("odysseus", 1)])
 }
+
+pub fn empty_term_test() {
+  let index = text_search.new()
+  let assert Ok(_) =
+    text_search.insert(index, "houdini", "🪄 Fast HTML escaping")
+  let assert Ok(_) = text_search.insert(index, "odysseus", "UN-escaping HTML")
+
+  assert text_search.lookup(index, "") == Ok([])
+}
